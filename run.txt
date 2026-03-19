@@ -1,0 +1,3 @@
+tạo 2 terminal, một ở backend và 2 ở gateway
+py -m flask run(chạy ở backend)
+py gateway/main.py(chạy ở gateway)

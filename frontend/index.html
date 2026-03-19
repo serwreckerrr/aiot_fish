@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API Backend - Smart Farm</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; gap: 20px; }
+        h2, h3 { color: #333; margin-top: 0; }
+        
+        /* Sidebar Menu */
+        .sidebar { width: 250px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); height: fit-content; }
+        .menu-btn { display: block; width: 100%; padding: 12px; margin-bottom: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; text-align: left; transition: 0.3s; }
+        .menu-btn:hover { background: #0056b3; }
+        
+        /* Main Content */
+        .content { flex: 1; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); min-height: 80vh; }
+        .section { display: none; }
+        .section.active { display: block; }
+        
+        /* Tables & Pre */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f8f9fa; }
+        pre { background: #2d2d2d; color: #00ff00; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 14px; }
+        
+        /* Cards Dashboard */
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: #e9ecef; padding: 15px; border-radius: 8px; text-align: center; }
+        .card span { display: block; font-size: 24px; font-weight: bold; color: #007bff; margin-top: 5px; }
+        
+        /* Status Text */
+        #api-status { margin-bottom: 15px; font-weight: bold; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>🛠️ Menu Test</h2>
+        <button class="menu-btn" onclick="loadDashboard()">📊 Dashboard Summary</button>
+        <button class="menu-btn" onclick="loadKhuVuc()">🌊 Khu Vực</button>
+        <button class="menu-btn" onclick="loadAoNuoi()">🔲 Ao Nuôi</button>
+        <button class="menu-btn" onclick="loadSensors()">🌡️ Dữ liệu Cảm biến</button>
+    </div>
+
+    <div class="content">
+        <div id="api-status">Trạng thái: Đang chờ thao tác...</div>
+
+        <div id="sec-dashboard" class="section">
+            <h3>Tổng quan (Dashboard)</h3>
+            <div class="cards" id="dashboard-cards">
+                </div>
+            <h4>Chi tiết khu vực:</h4>
+            <pre id="dashboard-raw">Chưa có dữ liệu</pre>
+        </div>
+
+        <div id="sec-khuvuc" class="section">
+            <h3>Danh sách Khu Vực</h3>
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Loại Hải Sản</th></tr>
+                </thead>
+                <tbody id="tb-khuvuc"></tbody>
+            </table>
+        </div>
+
+        <div id="sec-aonuoi" class="section">
+            <h3>Danh sách Ao Nuôi</h3>
+            <table>
+                <thead>
+                    <tr><th>AoNuoi_ID</th><th>KhuVuc_ID</th><th>Trạm Biên ID</th><th>Diện Tích</th><th>Trạng Thái Cloud</th></tr>
+                </thead>
+                <tbody id="tb-aonuoi"></tbody>
+            </table>
+        </div>
+
+        <div id="sec-sensor" class="section">
+            <h3>10 Dữ liệu cảm biến mới nhất</h3>
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Thiết Bị ID</th><th>Giá trị</th><th>Thời gian</th></tr>
+                </thead>
+                <tbody id="tb-sensor"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:5000/api";
+        const statusEl = document.getElementById("api-status");
+
+        // Đổi giao diện
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        // Cập nhật trạng thái
+        function setStatus(msg, isError = false) {
+            statusEl.textContent = "Trạng thái: " + msg;
+            statusEl.className = isError ? "error" : "success";
+        }
+
+        // 1. Load Dashboard
+        async function loadDashboard() {
+            showSection('sec-dashboard');
+            setStatus("Đang tải Dashboard...");
+            try {
+                // Tùy vào việc bạn đã ghép blueprint dashboard vào app.py chưa. 
+                // Nếu gọi /api/dashboard/summary lỗi, hãy đảm bảo đã register_blueprint
+                const res = await fetch(`${API_BASE}/dashboard/summary`);
+                const data = await res.json();
+                
+                const cardsHtml = `
+                    <div class="card">Khu vực <span>${data.cards.khu_vuc}</span></div>
+                    <div class="card">Vụ nuôi <span>${data.cards.vu_nuoi}</span></div>
+                    <div class="card">Ao nuôi <span>${data.cards.ao_nuoi}</span></div>
+                    <div class="card">Cảnh báo <span>${data.cards.canh_bao}</span></div>
+                `;
+                document.getElementById('dashboard-cards').innerHTML = cardsHtml;
+                document.getElementById('dashboard-raw').textContent = JSON.stringify(data.khuvuc_details, null, 2);
+                setStatus("Tải Dashboard thành công!");
+            } catch (err) {
+                setStatus("Lỗi tải Dashboard: " + err.message, true);
+            }
+        }
+
+        // 2. Load Khu Vực
+        async function loadKhuVuc() {
+            showSection('sec-khuvuc');
+            setStatus("Đang tải Khu Vực...");
+            try {
+                const res = await fetch(`${API_BASE}/khuvuc`);
+                const data = await res.json();
+                
+                let rows = '';
+                data.forEach(item => {
+                    rows += `<tr><td>${item.ID}</td><td>${item.LoaiHaiSan}</td></tr>`;
+                });
+                document.getElementById('tb-khuvuc').innerHTML = rows;
+                setStatus("Tải Khu Vực thành công!");
+            } catch (err) {
+                setStatus("Lỗi tải Khu Vực: " + err.message, true);
+            }
+        }
+
+        // 3. Load Ao Nuôi
+        async function loadAoNuoi() {
+            showSection('sec-aonuoi');
+            setStatus("Đang tải Ao Nuôi...");
+            try {
+                const res = await fetch(`${API_BASE}/aonuoi`);
+                const data = await res.json();
+                
+                let rows = '';
+                data.forEach(item => {
+                    rows += `<tr>
+                        <td>${item.AoNuoi_ID}</td>
+                        <td>${item.KhuVuc_ID}</td>
+                        <td>${item.TramBien_ID}</td>
+                        <td>${item.DienTich} m2</td>
+                        <td><b style="color: ${item.TrangThaiCloud === 'ONLINE' ? 'green' : 'red'}">${item.TrangThaiCloud || 'N/A'}</b></td>
+                    </tr>`;
+                });
+                document.getElementById('tb-aonuoi').innerHTML = rows;
+                setStatus("Tải Ao Nuôi thành công!");
+            } catch (err) {
+                setStatus("Lỗi tải Ao Nuôi: " + err.message, true);
+            }
+        }
+
+        // 4. Load Dữ liệu cảm biến
+        async function loadSensors() {
+            showSection('sec-sensor');
+            setStatus("Đang tải dữ liệu Cảm biến...");
+            try {
+                const res = await fetch(`${API_BASE}/sensor/latest`);
+                const data = await res.json();
+                
+                let rows = '';
+                data.forEach(item => {
+                    rows += `<tr>
+                        <td>${item.ID}</td>
+                        <td>${item.ThietBiTaiBien_ID}</td>
+                        <td><b style="color:blue;">${item.value}</b></td>
+                        <td>${new Date(item.created_at).toLocaleString('vi-VN')}</td>
+                    </tr>`;
+                });
+                document.getElementById('tb-sensor').innerHTML = rows;
+                setStatus("Tải Cảm biến thành công!");
+            } catch (err) {
+                setStatus("Lỗi tải Cảm biến: " + err.message, true);
+            }
+        }
+
+        // Load mặc định khi mở web
+        loadDashboard();
+        // ==========================================
+        // TỰ ĐỘNG CẬP NHẬT DỮ LIỆU MỖI 5 GIÂY
+        // ==========================================
+        setInterval(() => {
+            // Kiểm tra xem người dùng đang mở tab nào thì mới gọi API của tab đó
+            // để tránh gọi API thừa thãi gây giật lag
+            
+            const isSensorActive = document.getElementById('sec-sensor').classList.contains('active');
+            const isDashboardActive = document.getElementById('sec-dashboard').classList.contains('active');
+
+            if (isSensorActive) {
+                // Thêm một chữ nhỏ để biết nó đang tự load ẩn dưới ngầm
+                statusEl.textContent = "Trạng thái: Đang tự động cập nhật dữ liệu mới...";
+                statusEl.className = "success";
+                
+                // Gọi lại hàm lấy dữ liệu cảm biến
+                loadSensors(); 
+            }
+            else if (isDashboardActive) {
+                loadDashboard();
+            }
+        }, 5000); // 5000 mili-giây = 5 giây
+    </script>
+</body>
+</html>
