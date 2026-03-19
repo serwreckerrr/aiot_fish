@@ -1,0 +1,2 @@
+py backend/app.py or  py -m flask run
+py gateway/main.py
